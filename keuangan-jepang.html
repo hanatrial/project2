@@ -212,6 +212,7 @@ td{text-align:right;padding:9px 4px;border-bottom:1px dashed var(--line);font-va
       <div id="byr2Box" class="hide"><label>Bagian pembayar pertama (kosongkan = dibagi rata, sisanya dibayar pembayar kedua)</label><input id="byr1amt" inputmode="decimal" placeholder="nominal dalam mata uang di atas"></div>
       <label>Dipakai untuk siapa</label><p class="sub" style="margin:0 0 4px"><b style="color:var(--shu)">✓ berwarna</b> = ikut memakai (ikut ditagih). <b>Kosong bergaris</b> = tidak ikut. Ketuk nama untuk memilih atau membatalkan.</p><div class="chips" id="pakai"></div>
       <div style="margin-top:6px;display:flex;gap:6px"><button class="btn ghost small" id="semua" type="button">Pilih semua</button><button class="btn ghost small" id="kosong" type="button">Kosongkan</button></div>
+      <div style="margin-top:8px;display:flex;gap:6px"><input id="orBaru" placeholder="Tambah peserta baru (nama)" maxlength="30" autocomplete="off" style="flex:1;min-width:0"><button class="btn ghost small" id="orTambah" type="button">+ Tambah</button></div>
       <label>Pembagian</label><select id="mode"><option value="rata">Rata</option><option value="custom">Nominal per orang</option></select>
       <div id="customBox" class="hide"></div>
     </div>
@@ -231,7 +232,7 @@ td{text-align:right;padding:9px 4px;border-bottom:1px dashed var(--line);font-va
 <!-- PESERTA & KURS -->
 <section id="v-set" class="hide">
   <div class="card"><h2>Peserta<span class="kj">仲間</span></h2>
-    <p class="sub" style="margin-bottom:6px">Peserta tetap (14 orang).</p>
+    <p class="sub" style="margin-bottom:6px">Daftar peserta. Untuk menambah peserta baru, buka tab Catat.</p>
     <div id="orang"></div></div>
   <div class="card"><h2>Sinkron<span class="kj">同期</span></h2><div id="sinkBox"></div></div>
   <div class="card"><h2>Kurs bawaan<span class="kj">為替</span></h2><div id="kursList"></div>
@@ -392,7 +393,7 @@ const pair2v=x=>kejadian(x).reduce((t,e)=>t+e.v,0);
 function rSum(){
   const H=hitung(),L=pasangan(H.pair,H.pf);
   $('tot').innerHTML=`<div><span class="ic">💴</span><b>${fIDR(H.total)}</b><span>Total pengeluaran bersama</span></div><div><span class="ic">🏮</span><b>${S.cat.length}</b><span>catatan · ${S.orang.length} peserta</span></div>`;
-  if(!S.orang.length){$('saldo').innerHTML='<div class="empty">Tambah peserta dulu di tab Peserta &amp; Kurs.</div>';$('settle').innerHTML='';return}
+  if(!S.orang.length){$('saldo').innerHTML='<div class="empty">Tambah peserta dulu di tab Catat.</div>';$('settle').innerHTML='';return}
   const sisa={};S.orang.forEach(o=>sisa[o.id]=0);L.forEach(x=>{const r=sisaX(x);sisa[x.dari]-=r;sisa[x.ke]+=r});   // r bertanda   // + masih akan diterima, − masih harus dibayar (setelah dikurangi yang sudah dicentang)
   $('saldo').innerHTML='<table class="tsaldo"><tr><th>Nama</th><th>Bayar</th><th>Pakai</th><th>Saldo</th><th>Sisa</th></tr>'+S.orang.map(o=>{const s=H.saldo[o.id],q=sisa[o.id];
     return `<tr><td><b>${esc(o.nama)}</b></td><td>${fIDR(H.bayar[o.id])}</td><td>${fIDR(H.pakai[o.id])}</td><td class="${s>0.5?'pos':s<-0.5?'neg':''}">${Math.abs(s)<0.5?'lunas':(s>0?'+':'')+fIDR(s)}</td><td class="sisa ${q>0.5?'pos':q<-0.5?'neg':''}">${Math.abs(q)<0.5?'lunas ✓':(q>0?'+':'')+fIDR(q)}</td></tr>`}).join('')+'</table>';
@@ -429,7 +430,7 @@ function byrData(sg,jml,mu){   // pembayar kedua (opsional): hasilkan byrs {id:n
 }
 function simpan(){
   const err=m=>{$('err').textContent=m;return false};
-  if(S.orang.length<2)return err('Tambah minimal 2 peserta dulu di tab Peserta & Kurs.');
+  if(S.orang.length<2)return err('Tambah minimal 2 peserta dulu di tab Catat.');
   {
     const j0=num($('jml').value),kurs=num($('kurs').value),mu=$('mu').value;
     if(!j0)return err('Isi jumlah dengan angka (tidak boleh 0).');
@@ -470,6 +471,12 @@ function tab(t){['sum','add','his','set','lok'].forEach(k=>$('v-'+k).classList.t
 /* peristiwa */
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
 $('pakai').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const id=+b.dataset.id;pakaiSet.has(id)?pakaiSet.delete(id):pakaiSet.add(id);rForm()};
+$('orTambah').onclick=()=>{const v=$('orBaru').value.trim().replace(/\s+/g,' ');
+  if(!v)return toast('Isi nama peserta dulu');
+  if(S.orang.some(o=>o.nama.toLowerCase()===v.toLowerCase()))return toast('Nama itu sudah ada');
+  const id=S.orang.reduce((m,o)=>Math.max(m,o.id),0)+1;
+  S.orang.push({id,nama:v});pakaiSet.add(id);$('orBaru').value='';simpanS();rAll();toast(v+' ditambahkan ✓')};
+$('orBaru').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('orTambah').click()}});
 $('semua').onclick=()=>{pakaiSet=new Set(S.orang.map(o=>o.id));rForm()};$('kosong').onclick=()=>{pakaiSet=new Set();rForm()};
 $('mode').onchange=rCustom;$('mu').onchange=()=>{if(asing($('mu').value))$('kurs').value=kursDari($('mu').value);rForm()};
 $('simpan').onclick=simpan;$('batal').onclick=()=>{resetForm();tab('his')};
