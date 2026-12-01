@@ -445,10 +445,13 @@ $('settle').addEventListener('change',e=>{
 const pair2v=x=>kejadian(x).reduce((t,e)=>t+e.v,0);
 function rSum(){
   const H=hitung(),L=pasangan(H.pair,H.pf);
-  $('tot').innerHTML=`<div><span class="ic">💵</span><b>${fIDR(H.total)}</b><span>Total pengeluaran bersama</span></div><div><span class="ic">⚓</span><b>${S.cat.length}</b><span>catatan · ${S.orang.length} peserta</span></div>`;
-  if(!S.orang.length){$('saldo').innerHTML='<div class="empty">Tambah peserta dulu di tab Peserta &amp; Kurs.</div>';$('settle').innerHTML='';return}
+  $('tot').innerHTML=(H.total>=0.5?`<div><span class="ic">💵</span><b>${fIDR(H.total)}</b><span>Total pengeluaran bersama</span></div>`:'')+(S.cat.length?`<div><span class="ic">⚓</span><b>${S.cat.length}</b><span>catatan · ${S.orang.length} peserta</span></div>`:'');
+  $('tot').style.display=$('tot').innerHTML?'':'none';
+  if(!S.orang.length){$('saldo').closest('.card').style.display='';$('saldo').innerHTML='<div class="empty">Tambah peserta dulu di tab Peserta &amp; Kurs.</div>';$('settle').innerHTML='';return}
   const sisa={};S.orang.forEach(o=>sisa[o.id]=0);L.forEach(x=>{const r=sisaX(x);sisa[x.dari]-=r;sisa[x.ke]+=r});   // r bertanda   // + masih akan diterima, − masih harus dibayar (setelah dikurangi yang sudah dicentang)
-  $('saldo').innerHTML='<table class="tsaldo"><tr><th>Nama</th><th>Bayar</th><th>Pakai</th><th>Saldo</th><th>Sisa</th></tr>'+S.orang.map(o=>{const s=H.saldo[o.id],q=sisa[o.id];
+  const adaUtang=S.orang.filter(o=>Math.abs(sisa[o.id])>=0.5);   // yang sisanya 0 (lunas / tidak ada utang) tidak ditampilkan
+  $('saldo').closest('.card').style.display=adaUtang.length?'':'none';
+  $('saldo').innerHTML='<table class="tsaldo"><tr><th>Nama</th><th>Bayar</th><th>Pakai</th><th>Saldo</th><th>Sisa</th></tr>'+adaUtang.map(o=>{const s=H.saldo[o.id],q=sisa[o.id];
     return `<tr><td><b>${esc(o.nama)}</b></td><td>${fIDR(H.bayar[o.id])}</td><td>${fIDR(H.pakai[o.id])}</td><td class="${s>0.5?'pos':s<-0.5?'neg':''}">${Math.abs(s)<0.5?'lunas':(s>0?'+':'')+fIDR(s)}</td><td class="sisa ${q>0.5?'pos':q<-0.5?'neg':''}">${Math.abs(q)<0.5?'lunas ✓':(q>0?'+':'')+fIDR(q)}</td></tr>`}).join('')+'</table>';
   rSettle(L);
 }
