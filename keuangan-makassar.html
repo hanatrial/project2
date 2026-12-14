@@ -360,6 +360,7 @@ const kunciE=(x,e)=>x.dari+'>'+x.ke+'#'+e.c.id;
 const lunasDari=x=>{const L=S.lunas||{};let t=L[x.dari+'>'+x.ke]||0;kejadian(x).forEach(e=>{if(L[kunciE(x,e)])t+=e.v});return t};
 const sisaX=x=>x.v-lunasDari(x);   // bertanda: >0 dari masih harus bayar ke ke; <0 sudah kelebihan dibayar, jadi arahnya berbalik (ke harus bayar balik ke dari)
 function rSettle(L){
+  L=L.filter(x=>Math.abs(sisaX(x))>=1);   // yang sudah lunas disembunyikan dari daftar
   if(!L.length){$('settle').innerHTML='<div class="empty">Semua sudah seimbang ✓</div>';return}
   const fe=e=>asing(e.c.mu)?' <small class="fx">'+(e.a<0?'−':'')+MATA[e.c.mu].s+' '+Math.abs(Math.round(e.a)).toLocaleString('id-ID')+'</small>':'';
   const baris=(x,lain,ket,flip)=>{const rs=sisaX(x),rem=Math.abs(rs),done=rem<1,k=x.dari+'>'+x.ke,ft=fxTeks(x),ev=kejadian(x),Ls=S.lunas||{},buka=bukaPair.has(k);
